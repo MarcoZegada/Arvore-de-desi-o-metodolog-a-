@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Árvore de Decisão Metodológica — EPP GED</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Serif+Display&display=swap" rel="stylesheet"/>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --red:#CC1E1E;--red-dark:#9B1515;--red-light:#F9ECEC;
+    --gray-900:#1C1C1E;--gray-700:#3A3A3C;--gray-500:#636366;--gray-300:#C7C7CC;--gray-100:#F5F5F7;
+    --green:#1A7F37;--green-light:#EBF8F0;
+    --amber:#A05C00;--amber-light:#FFF7E6;
+    --blue:#1250A3;--blue-light:#EEF4FF;
+    --radius:12px;--radius-sm:8px;
+    --shadow:0 2px 16px rgba(0,0,0,0.08);
+    --shadow-card:0 1px 4px rgba(0,0,0,0.06);
+  }
+  body{
+    font-family:'DM Sans',sans-serif;
+    background:var(--gray-100);
+    color:var(--gray-900);
+    min-height:100vh;
+  }
+
+  /* HEADER */
+  header{
+    background:#fff;
+    border-bottom:1px solid var(--gray-300);
+    padding:0 2rem;
+    display:flex;align-items:center;gap:1.25rem;
+    height:72px;
+    position:sticky;top:0;z-index:10;
+  }
+  .logo-cube{
+    width:48px;height:48px;flex-shrink:0;
+  }
+  .header-text h1{
+    font-family:'DM Serif Display',serif;
+    font-size:1.1rem;font-weight:400;
+    color:var(--gray-900);line-height:1.2;
+  }
+  .header-text p{
+    font-size:0.75rem;color:var(--gray-500);letter-spacing:0.05em;text-transform:uppercase;
+  }
+  .header-badge{
+    margin-left:auto;
+    background:var(--red-light);
+    color:var(--red-dark);
+    font-size:0.7rem;font-weight:600;
+    padding:4px 10px;border-radius:20px;
+    letter-spacing:0.04em;text-transform:uppercase;
+  }
+
+  /* MAIN LAYOUT */
+  main{
+    max-width:860px;margin:0 auto;
+    padding:2.5rem 1.5rem 4rem;
+  }
+
+  .intro{
+    margin-bottom:2.5rem;
+    text-align:center;
+  }
+  .intro h2{
+    font-family:'DM Serif Display',serif;
+    font-size:1.8rem;font-weight:400;
+    margin-bottom:.5rem;
+  }
+  .intro p{
+    color:var(--gray-500);font-size:.9rem;max-width:540px;margin:0 auto;line-height:1.6;
+  }
+
+  /* PROGRESS */
+  .progress-bar-wrap{
+    background:var(--gray-300);border-radius:99px;height:4px;margin-bottom:2rem;overflow:hidden;
+  }
+  .progress-bar{
+    height:100%;border-radius:99px;
+    background:var(--red);
+    transition:width .4s cubic-bezier(.4,0,.2,1);
+    width:0%;
+  }
+
+  /* QUESTION CARD */
+  .question-card{
+    background:#fff;border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    padding:2rem;margin-bottom:1.25rem;
+    border-left:4px solid var(--red);
+    animation:fadeIn .3s ease;
+  }
+  @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+  .question-number{
+    font-size:.7rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;
+    color:var(--red);margin-bottom:.5rem;
+  }
+  .question-text{
+    font-size:1rem;font-weight:500;line-height:1.5;
+    color:var(--gray-900);margin-bottom:1.25rem;
+  }
+  .question-hint{
+    font-size:.8rem;color:var(--gray-500);margin-bottom:1.25rem;line-height:1.5;
+  }
+
+  .btn-group{
+    display:flex;gap:.75rem;
+  }
+  .btn-choice{
+    flex:1;padding:.75rem 1rem;border-radius:var(--radius-sm);
+    border:1.5px solid var(--gray-300);
+    background:#fff;cursor:pointer;
+    font-family:'DM Sans',sans-serif;font-size:.9rem;font-weight:500;
+    color:var(--gray-700);
+    transition:all .18s;
+    display:flex;align-items:center;justify-content:center;gap:.5rem;
+  }
+  .btn-choice:hover{border-color:var(--red);color:var(--red);background:var(--red-light);}
+  .btn-choice.selected-sim{border-color:var(--red);background:var(--red-light);color:var(--red-dark);}
+  .btn-choice.selected-nao{border-color:var(--gray-500);background:var(--gray-100);color:var(--gray-700);}
+
+  /* ANSWERED CARD (mini summary) */
+  .answered-card{
+    background:#fff;border-radius:var(--radius-sm);
+    border:1px solid var(--gray-300);
+    padding:.85rem 1.1rem;margin-bottom:.6rem;
+    display:flex;align-items:center;justify-content:space-between;gap:1rem;
+    font-size:.85rem;
+    cursor:pointer;transition:border-color .15s;
+  }
+  .answered-card:hover{border-color:var(--gray-500);}
+  .answered-label{color:var(--gray-700);flex:1;}
+  .answered-value{
+    font-weight:600;padding:2px 10px;border-radius:20px;font-size:.78rem;
+  }
+  .answered-value.sim{background:var(--red-light);color:var(--red-dark);}
+  .answered-value.nao{background:var(--gray-100);color:var(--gray-500);}
+  .answered-edit{color:var(--gray-300);font-size:.75rem;}
+
+  /* NAVIGATION */
+  .nav-row{
+    display:flex;gap:.75rem;margin-top:1.5rem;
+    justify-content:flex-end;
+  }
+  .btn-nav{
+    padding:.65rem 1.4rem;border-radius:var(--radius-sm);
+    border:1.5px solid var(--gray-300);
+    background:#fff;cursor:pointer;
+    font-family:'DM Sans',sans-serif;font-size:.875rem;font-weight:500;
+    color:var(--gray-700);transition:all .18s;
+  }
+  .btn-nav:hover{border-color:var(--gray-500);}
+  .btn-nav.primary{
+    background:var(--red);color:#fff;border-color:var(--red);
+  }
+  .btn-nav.primary:hover{background:var(--red-dark);border-color:var(--red-dark);}
+  .btn-nav:disabled{opacity:.4;cursor:not-allowed;}
+
+  /* RESULT */
+  #result-section{display:none;}
+  .result-hero{
+    background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);
+    padding:2.5rem;text-align:center;margin-bottom:1.5rem;
+  }
+  .result-badge-wrap{
+    display:inline-flex;align-items:center;justify-content:center;
+    width:80px;height:80px;border-radius:50%;margin-bottom:1.25rem;
+  }
+  .result-badge-wrap.agil{background:var(--red-light);}
+  .result-badge-wrap.hibrida{background:var(--amber-light);}
+  .result-badge-wrap.preditiva{background:var(--green-light);}
+  .result-icon{font-size:2.2rem;}
+  .result-label{
+    font-size:.75rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;
+    margin-bottom:.5rem;
+  }
+  .result-label.agil{color:var(--red);}
+  .result-label.hibrida{color:var(--amber);}
+  .result-label.preditiva{color:var(--green);}
+  .result-title{
+    font-family:'DM Serif Display',serif;font-size:2rem;font-weight:400;
+    margin-bottom:.75rem;
+  }
+  .result-subtitle{
+    font-size:.9rem;color:var(--gray-500);line-height:1.6;max-width:480px;margin:0 auto 1.5rem;
+  }
+  .result-reasons{
+    background:var(--gray-100);border-radius:var(--radius-sm);
+    padding:1.25rem 1.5rem;text-align:left;
+    font-size:.85rem;color:var(--gray-700);line-height:1.8;
+  }
+  .result-reasons strong{color:var(--gray-900);}
+
+  /* CARDS GRID */
+  .info-grid{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem;
+    margin-bottom:1.5rem;
+  }
+  .info-card{
+    background:#fff;border-radius:var(--radius-sm);border:1px solid var(--gray-300);
+    padding:1.25rem;
+  }
+  .info-card h4{font-size:.78rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-bottom:.4rem;}
+  .info-card h4.agil{color:var(--red);}
+  .info-card h4.hibrida{color:var(--amber);}
+  .info-card h4.preditiva{color:var(--green);}
+  .info-card ul{list-style:none;font-size:.82rem;color:var(--gray-700);line-height:1.75;}
+  .info-card ul li::before{content:"→ ";color:var(--gray-500);}
+
+  /* RESTART */
+  .btn-restart{
+    display:block;width:100%;padding:.85rem;
+    background:transparent;border:1.5px solid var(--gray-300);
+    border-radius:var(--radius-sm);cursor:pointer;
+    font-family:'DM Sans',sans-serif;font-size:.875rem;font-weight:500;color:var(--gray-500);
+    text-align:center;transition:all .18s;margin-top:.75rem;
+  }
+  .btn-restart:hover{border-color:var(--red);color:var(--red);}
+
+  /* VISUAL TREE */
+  .tree-section{
+    background:#fff;border-radius:var(--radius);border:1px solid var(--gray-300);
+    padding:2rem;margin-bottom:1.5rem;
+  }
+  .tree-section h3{
+    font-size:.78rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;
+    color:var(--gray-500);margin-bottom:1.5rem;
+  }
+  .tree-container{overflow-x:auto;}
+  svg.tree-svg text{font-family:'DM Sans',sans-serif;}
+
+  @media(max-width:600px){
+    main{padding:1.5rem 1rem 3rem;}
+    .intro h2{font-size:1.4rem;}
+    header{padding:0 1rem;}
+    .header-text h1{font-size:.95rem;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <!-- EPP Logo (inline SVG reproducing the 3D cube with EPP GED) -->
+  <svg class="logo-cube" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-label="EPP GED Logo">
+    <!-- Top face -->
+    <polygon points="60,10 100,35 60,60 20,35" fill="#CC1E1E"/>
+    <!-- Left face -->
+    <polygon points="20,35 60,60 60,95 20,70" fill="#9B1515"/>
+    <!-- Right face -->
+    <polygon points="100,35 60,60 60,95 100,70" fill="#E53030"/>
+    <!-- Edges -->
+    <polygon points="60,10 100,35 60,60 20,35" fill="none" stroke="#3A3A3C" stroke-width="1.5"/>
+    <polygon points="20,35 60,60 60,95 20,70" fill="none" stroke="#3A3A3C" stroke-width="1.5"/>
+    <polygon points="100,35 60,60 60,95 100,70" fill="none" stroke="#3A3A3C" stroke-width="1.5"/>
+    <!-- E top -->
+    <text x="60" y="44" text-anchor="middle" font-family="DM Sans,sans-serif" font-weight="600" font-size="18" fill="#fff">E</text>
+    <!-- P left -->
+    <text x="37" y="73" text-anchor="middle" font-family="DM Sans,sans-serif" font-weight="600" font-size="15" fill="#fff">P</text>
+    <!-- P right -->
+    <text x="83" y="73" text-anchor="middle" font-family="DM Sans,sans-serif" font-weight="600" font-size="15" fill="#fff">P</text>
+    <!-- GED below -->
+    <text x="60" y="112" text-anchor="middle" font-family="DM Sans,sans-serif" font-weight="600" font-size="14" fill="#636366" letter-spacing="3">GED</text>
+  </svg>
+
+  <div class="header-text">
+    <h1>Árvore de Decisão Metodológica</h1>
+    <p>EPP GED — Gestão de Projetos</p>
+  </div>
+  <span class="header-badge">Ferramenta</span>
+</header>
+
+<main>
+  <!-- QUIZ SECTION -->
+  <div id="quiz-section">
+    <div class="intro">
+      <h2>Qual metodologia se encaixa no seu projeto?</h2>
+      <p>Responda as perguntas abaixo e descubra se seu projeto é mais Ágil, Preditivo (Waterfall) ou Híbrido.</p>
+    </div>
+
+    <div class="progress-bar-wrap">
+      <div class="progress-bar" id="progress-bar"></div>
+    </div>
+
+    <!-- Answered history -->
+    <div id="answered-list"></div>
+
+    <!-- Active question -->
+    <div class="question-card" id="active-question-card">
+      <div class="question-number" id="q-number"></div>
+      <div class="question-text" id="q-text"></div>
+      <div class="question-hint" id="q-hint"></div>
+      <div class="btn-group">
+        <button class="btn-choice" id="btn-sim" onclick="answer(true)">✓ &nbsp;Sim</button>
+        <button class="btn-choice" id="btn-nao" onclick="answer(false)">✗ &nbsp;Não</button>
+      </div>
+    </div>
+
+    <div class="nav-row">
+      <button class="btn-nav" id="btn-back" onclick="goBack()" disabled>← Voltar</button>
+      <button class="btn-nav primary" id="btn-calc" onclick="calculate()" style="display:none">Ver resultado →</button>
+    </div>
+  </div>
+
+  <!-- RESULT SECTION -->
+  <div id="result-section">
+    <div class="result-hero">
+      <div class="result-badge-wrap" id="res-badge-wrap">
+        <span class="result-icon" id="res-icon"></span>
+      </div>
+      <div class="result-label" id="res-label"></div>
+      <div class="result-title" id="res-title"></div>
+      <div class="result-subtitle" id="res-subtitle"></div>
+      <div class="result-reasons" id="res-reasons"></div>
+    </div>
+
+    <div class="info-grid" id="info-grid"></div>
+
+    <!-- Árvore visual -->
+    <div class="tree-section">
+      <h3>Árvore de decisão — visão geral</h3>
+      <div class="tree-container">
+        <svg class="tree-svg" viewBox="0 0 820 480" xmlns="http://www.w3.org/2000/svg" width="100%">
+          <defs>
+            <marker id="arr" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+              <path d="M0,0 L6,3 L0,6 Z" fill="#C7C7CC"/>
+            </marker>
+          </defs>
+          <!-- Nodes -->
+          <g id="tree-nodes"></g>
+        </svg>
+      </div>
+    </div>
+
+    <button class="btn-restart" onclick="restart()">↺ Refazer o diagnóstico</button>
+  </div>
+</main>
+
+<script>
+const questions = [
+  {
+    id:'req_estaveis',
+    text:'Os requisitos do projeto são claros e estáveis desde o início?',
+    hint:'Considere se há pouca probabilidade de mudanças significativas no escopo durante o projeto.'
+  },
+  {
+    id:'escopo_muda',
+    text:'O escopo pode mudar ao longo do projeto?',
+    hint:'Pense se novas necessidades costumam surgir ou se o ambiente de negócio é volátil.'
+  },
+  {
+    id:'feedback_constante',
+    text:'Há necessidade de feedback constante dos usuários/clientes?',
+    hint:'Projetos com ciclos curtos de validação se beneficiam de revisões frequentes.'
+  },
+  {
+    id:'cliente_disponivel',
+    text:'O cliente/usuário estará disponível para revisões frequentes?',
+    hint:'A disponibilidade do cliente influencia a viabilidade de iterações curtas.'
+  },
+  {
+    id:'problema_novo_incerto',
+    text:'O problema é novo ou incerto — sem solução consolidada conhecida?',
+    hint:'Projetos inovadores exigem ciclos de aprendizado e experimentação.'
+  },
+  {
+    id:'integracao_complexa',
+    text:'Há integração complexa com múltiplas áreas, sistemas ou fornecedores?',
+    hint:'Alta complexidade de integração demanda coordenação planejada.'
+  },
+  {
+    id:'entregas_incrementais',
+    text:'É possível entregar valor ao negócio em incrementos ao longo do projeto?',
+    hint:'Se cada entrega parcial já gera valor, iterações fazem sentido.'
+  },
+  {
+    id:'partes_mistas',
+    text:'O projeto possui partes previsíveis e partes exploratórias ao mesmo tempo?',
+    hint:'Ex.: backbone técnico definido + funcionalidades de inovação ainda abertas.'
+  },
+  {
+    id:'cultura_exp',
+    text:'A organização possui cultura experimental e colaborativa?',
+    hint:'Times autônomos, tolerância a mudanças e colaboração facilitam abordagens ágeis.'
+  },
+  {
+    id:'governanca_formal',
+    text:'A organização exige forte governança formal, controle e documentação?',
+    hint:'Regulamentações, auditorias ou contratos rígidos favorecem planejamento detalhado.'
+  },
+  {
+    id:'prazo_rigido',
+    text:'O prazo final e o resultado são fechados desde o início do projeto?',
+    hint:'Projetos com entregas fixas e não negociáveis pedem maior previsibilidade.'
+  },
+  {
+    id:'ajustar_plano',
+    text:'É possível ajustar o planejamento com o aprendizado obtido durante a execução?',
+    hint:'Flexibilidade no plano permite responder melhor às descobertas feitas ao longo do projeto.'
+  }
+];
+
+const labels = ['1ª','2ª','3ª','4ª','5ª','6ª','7ª','8ª','9ª','10ª','11ª','12ª'];
+let answers = {};
+let current = 0;
+
+function renderQuestion(){
+  const q = questions[current];
+  document.getElementById('q-number').textContent = `Pergunta ${current+1} de ${questions.length}`;
+  document.getElementById('q-text').textContent = q.text;
+  document.getElementById('q-hint').textContent = q.hint;
+  document.getElementById('btn-back').disabled = current === 0;
+
+  const showCalc = current === questions.length - 1 && answers[q.id] !== undefined;
+  document.getElementById('btn-calc').style.display = showCalc ? 'block' : 'none';
+
+  // highlight if already answered
+  const val = answers[q.id];
+  document.getElementById('btn-sim').className = 'btn-choice' + (val === true ? ' selected-sim':'');
+  document.getElementById('btn-nao').className = 'btn-choice' + (val === false ? ' selected-nao':'');
+
+  // progress
+  const pct = Math.round((Object.keys(answers).length / questions.length)*100);
+  document.getElementById('progress-bar').style.width = pct+'%';
+
+  renderAnswered();
+}
+
+function renderAnswered(){
+  const el = document.getElementById('answered-list');
+  el.innerHTML = '';
+  for(let i=0;i<current;i++){
+    const q = questions[i];
+    const v = answers[q.id];
+    const d = document.createElement('div');
+    d.className='answered-card';
+    d.onclick=()=>{ current=i; renderQuestion(); };
+    d.innerHTML=`<span class="answered-label">${q.text}</span>
+      <span class="answered-value ${v?'sim':'nao'}">${v?'Sim':'Não'}</span>
+      <span class="answered-edit">editar</span>`;
+    el.appendChild(d);
+  }
+}
+
+function answer(val){
+  const q = questions[current];
+  answers[q.id] = val;
+  if(current < questions.length-1){
+    current++;
+    renderQuestion();
+  } else {
+    renderQuestion(); // show calc button
+  }
+}
+
+function goBack(){
+  if(current>0){ current--; renderQuestion(); }
+}
+
+function calculate(){
+  const a = answers;
+  const r = a.req_estaveis, em = a.escopo_muda, fc = a.feedback_constante,
+        cd = a.cliente_disponivel, pi = a.problema_novo_incerto,
+        ic = a.integracao_complexa, ei = a.entregas_incrementais,
+        pm = a.partes_mistas, ce = a.cultura_exp,
+        gf = a.governanca_formal, pr = a.prazo_rigido, ap = a.ajustar_plano;
+
+  let candidato = null;
+  let motivos = [];
+
+  if(r && !em){ motivos.push('Requisitos claros e escopo estável favorecem abordagem preditiva.'); candidato='Preditiva'; }
+
+  if(fc && cd){ motivos.push('Alta necessidade de feedback e cliente disponível favorecem abordagem ágil.'); candidato='Ágil'; }
+
+  if(pi){ motivos.push('Problema novo/incerto indica ciclos curtos de aprendizado: ágil.'); candidato='Ágil'; }
+  else if(ic && candidato!=='Ágil'){ motivos.push('Integração complexa sugere combinar planejamento e iterações: híbrida.'); candidato='Híbrida'; }
+
+  if(ei){
+    motivos.push('É possível entregar valor em incrementos: ágil ou híbrida.');
+    if(pm){ candidato = candidato!=='Ágil' ? 'Híbrida' : candidato; }
+    else { candidato = 'Ágil'; }
+  } else {
+    if(r && !em && candidato!=='Ágil') candidato='Preditiva';
+  }
+  if(pm){ motivos.push('Projeto tem partes previsíveis e exploratórias: híbrida.'); if(candidato!=='Ágil') candidato='Híbrida'; }
+
+  if(ce && !gf){ motivos.push('Cultura experimental/colaborativa favorece ágil.'); candidato='Ágil'; }
+  else if(gf && !ce && candidato!=='Ágil'){ motivos.push('Organização com forte governança favorece preditiva.'); if(!candidato||candidato==='Híbrida'){} else candidato='Preditiva'; }
+
+  if(pr && r){ motivos.push('Prazo rígido + requisitos estáveis → preditiva.'); if(candidato!=='Ágil') candidato='Preditiva'; }
+  if(ap && !r){ motivos.push('Possibilidade de ajustar o plano com aprendizado → ágil/híbrida.'); candidato = pm?'Híbrida':'Ágil'; }
+
+  if(!candidato){
+    if(r){ candidato='Preditiva'; motivos.push('Fallback: requisitos estáveis → preditiva.'); }
+    else if(fc){ candidato='Ágil'; motivos.push('Fallback: feedback constante → ágil.'); }
+    else if(pm){ candidato='Híbrida'; motivos.push('Fallback: partes previsíveis e exploratórias → híbrida.'); }
+    else { candidato='Híbrida'; motivos.push('Fallback: cenário misto/indefinido → híbrida.'); }
+  }
+
+  showResult(candidato, motivos);
+}
+
+const resultData = {
+  'Ágil':{
+    icon:'⚡',cls:'agil',
+    subtitle:'Seu projeto se beneficia de ciclos curtos, entregas frequentes e adaptação contínua. Frameworks como Scrum ou Kanban são indicados.',
+    frameworks:['Scrum','Kanban','SAFe','XP'],
+    caracteristicas:['Sprints curtos (1–4 sem)','Backlog priorizado','Reuniões diárias','Retrospectivas'],
+    quando:['Requisitos mudam com frequência','Cliente envolvido','Inovação e incerteza alta','Equipes auto-organizadas']
+  },
+  'Preditiva':{
+    icon:'📋',cls:'preditiva',
+    subtitle:'Seu projeto tem requisitos claros e escopo definido. Uma abordagem planejada como Waterfall/PMBOK oferece previsibilidade e controle.',
+    frameworks:['PMBOK','Waterfall','PRINCE2','MS Project'],
+    caracteristicas:['Escopo fechado','WBS detalhada','Cronograma rígido','Controle formal de mudanças'],
+    quando:['Requisitos estáveis','Prazo e custo fixos','Alta governança','Pouca interação com cliente']
+  },
+  'Híbrida':{
+    icon:'⚖️',cls:'hibrida',
+    subtitle:'Seu projeto combina elementos previsíveis com partes exploratórias. Uma abordagem híbrida une o planejamento preditivo com iterações ágeis.',
+    frameworks:['Híbrido PMBOK+Scrum','Disciplined Agile','SAFe','PRiSM'],
+    caracteristicas:['Planejamento inicial + sprints','Entregas em fases','Gestão de riscos formal','Retrospectivas por fase'],
+    quando:['Partes fixas e partes incertas','Governança + flexibilidade','Múltiplas equipes','Restrições contratuais']
+  }
+};
+
+function showResult(metodologia, motivos){
+  document.getElementById('quiz-section').style.display='none';
+  const rs = document.getElementById('result-section');
+  rs.style.display='block';
+  rs.style.animation='fadeIn .4s ease';
+
+  const d = resultData[metodologia];
+  document.getElementById('res-badge-wrap').className='result-badge-wrap '+d.cls;
+  document.getElementById('res-icon').textContent=d.icon;
+  document.getElementById('res-label').className='result-label '+d.cls;
+  document.getElementById('res-label').textContent='Metodologia indicada';
+  document.getElementById('res-title').textContent=metodologia;
+  document.getElementById('res-subtitle').textContent=d.subtitle;
+  document.getElementById('res-reasons').innerHTML='<strong>Motivos identificados:</strong><br>'+motivos.join('<br>');
+
+  const grid = document.getElementById('info-grid');
+  grid.innerHTML=`
+    <div class="info-card">
+      <h4 class="${d.cls}">Frameworks recomendados</h4>
+      <ul>${d.frameworks.map(x=>`<li>${x}</li>`).join('')}</ul>
+    </div>
+    <div class="info-card">
+      <h4 class="${d.cls}">Características principais</h4>
+      <ul>${d.caracteristicas.map(x=>`<li>${x}</li>`).join('')}</ul>
+    </div>
+    <div class="info-card">
+      <h4 class="${d.cls}">Quando usar</h4>
+      <ul>${d.quando.map(x=>`<li>${x}</li>`).join('')}</ul>
+    </div>`;
+
+  renderTree(metodologia);
+}
+
+function renderTree(resultado){
+  const colors={
+    Q:'#F5F5F7',Qs:'#3A3A3C',
+    AGIL:'#F9ECEC',AGILs:'#9B1515',
+    HIB:'#FFF7E6',HIBs:'#A05C00',
+    PRED:'#EBF8F0',PREDs:'#1A7F37',
+  };
+  const hl = resultado==='Ágil'?'AGIL':resultado==='Híbrida'?'HIB':'PRED';
+  const nodes=[
+    {id:'Q1',x:390,y:20,w:160,h:38,label:'1) Requisitos estáveis?',type:'Q'},
+    {id:'Q2',x:200,y:100,w:170,h:38,label:'2) Feedback + cliente?',type:'Q'},
+    {id:'Q3',x:200,y:180,w:170,h:38,label:'3) Problema incerto?',type:'Q'},
+    {id:'Q4',x:200,y:260,w:170,h:38,label:'4) Integração complexa?',type:'Q'},
+    {id:'Q5',x:200,y:340,w:170,h:38,label:'5) Entrega incremental?',type:'Q'},
+    {id:'Q6',x:200,y:420,w:170,h:38,label:'6) Partes mistas?',type:'Q'},
+    {id:'PRED',x:580,y:20,w:140,h:38,label:'Preditiva',type:'PRED'},
+    {id:'AGIL',x:20,y:380,w:140,h:38,label:'Ágil',type:'AGIL'},
+    {id:'HIB',x:420,y:340,w:140,h:38,label:'Híbrida',type:'HIB'},
+  ];
+  const edges=[
+    {from:'Q1',to:'PRED',label:'Sim',fx:470,fy:39,tx:580,ty:39},
+    {from:'Q1',to:'Q2',label:'Não',fx:390,fy:39,tx:285,ty:100},
+    {from:'Q2',to:'AGIL',label:'Sim',fx:200,fy:119,tx:90,ty:380},
+    {from:'Q2',to:'Q3',label:'Não',fx:285,fy:119,tx:285,ty:180},
+    {from:'Q3',to:'AGIL',label:'Sim',fx:200,fy:199,tx:90,ty:380},
+    {from:'Q3',to:'Q4',label:'Não',fx:285,fy:199,tx:285,ty:260},
+    {from:'Q4',to:'HIB',label:'Sim',fx:370,fy:279,tx:420,ty:359},
+    {from:'Q4',to:'Q5',label:'Não',fx:285,fy:279,tx:285,ty:340},
+    {from:'Q5',to:'AGIL',label:'Sim',fx:200,fy:359,tx:160,ty:399},
+    {from:'Q5',to:'PRED',label:'Não',fx:370,fy:359,tx:580,ty:57},
+    {from:'Q6',to:'HIB',label:'Sim',fx:370,fy:439,tx:490,ty:359},
+    {from:'Q6',to:'AGIL',label:'Não',fx:200,fy:439,tx:90,ty:399},
+  ];
+
+  const svgNS='http://www.w3.org/2000/svg';
+  const g=document.getElementById('tree-nodes');
+  g.innerHTML='';
+
+  // edges
+  edges.forEach(e=>{
+    const path=document.createElementNS(svgNS,'line');
+    path.setAttribute('x1',e.fx);path.setAttribute('y1',e.fy);
+    path.setAttribute('x2',e.tx);path.setAttribute('y2',e.ty);
+    path.setAttribute('stroke','#C7C7CC');path.setAttribute('stroke-width','1.5');
+    path.setAttribute('marker-end','url(#arr)');
+    g.appendChild(path);
+    const lbl=document.createElementNS(svgNS,'text');
+    lbl.setAttribute('x',(e.fx+e.tx)/2);lbl.setAttribute('y',(e.fy+e.ty)/2-4);
+    lbl.setAttribute('text-anchor','middle');lbl.setAttribute('font-size','10');
+    lbl.setAttribute('fill','#888');lbl.setAttribute('font-family','DM Sans,sans-serif');
+    lbl.textContent=e.label;
+    g.appendChild(lbl);
+  });
+
+  // nodes
+  nodes.forEach(n=>{
+    let fill,stroke,txtClr;
+    if(n.type==='AGIL'&&n.type===hl||n.id===hl){fill=colors.AGIL;stroke=colors.AGILs;txtClr=colors.AGILs;}
+    else if(n.type==='HIB'&&n.id===hl){fill=colors.HIB;stroke=colors.HIBs;txtClr=colors.HIBs;}
+    else if(n.type==='PRED'&&n.id===hl){fill=colors.PRED;stroke=colors.PREDs;txtClr=colors.PREDs;}
+    else if(n.id===hl){
+      const dm=resultData[resultado];
+      const c=dm.cls==='agil'?[colors.AGIL,colors.AGILs]:dm.cls==='hibrida'?[colors.HIB,colors.HIBs]:[colors.PRED,colors.PREDs];
+      fill=c[0];stroke=c[1];txtClr=c[1];
+    }
+    else{fill=colors.Q;stroke='#C7C7CC';txtClr='#3A3A3C';}
+
+    const isResult=n.type!=='Q';
+    const rect=document.createElementNS(svgNS,'rect');
+    rect.setAttribute('x',n.x);rect.setAttribute('y',n.y);
+    rect.setAttribute('width',n.w);rect.setAttribute('height',n.h);
+    rect.setAttribute('rx','8');rect.setAttribute('fill',fill);
+    rect.setAttribute('stroke',stroke);rect.setAttribute('stroke-width', n.id===hl?'2':'1');
+    g.appendChild(rect);
+
+    const txt=document.createElementNS(svgNS,'text');
+    txt.setAttribute('x',n.x+n.w/2);txt.setAttribute('y',n.y+n.h/2+1);
+    txt.setAttribute('text-anchor','middle');txt.setAttribute('dominant-baseline','middle');
+    txt.setAttribute('font-size',isResult?'12':'10');
+    txt.setAttribute('font-weight',isResult?'600':'400');
+    txt.setAttribute('fill',txtClr);txt.setAttribute('font-family','DM Sans,sans-serif');
+    txt.textContent=n.label;
+    g.appendChild(txt);
+  });
+}
+
+function restart(){
+  answers={};current=0;
+  document.getElementById('result-section').style.display='none';
+  document.getElementById('quiz-section').style.display='block';
+  renderQuestion();
+}
+
+// Init
+renderQuestion();
+</script>
+</body>
+</html>
